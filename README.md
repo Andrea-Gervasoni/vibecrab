@@ -57,21 +57,38 @@ It keeps its own copy in `~/.vibecrab/app`, so it works without `npx` and withou
 
 The Linux path is tested; the macOS and Windows launchers and schedulers are written to the platforms' documented formats but I could not run them on those systems. If one fails, open an issue with the message.
 
-## Right now: your 5-hour window and your week
+## Usage right now
 
-The first panel shows the current 5-hour window of Claude Code: when it opened, when it closes, a live countdown, and how much work you have done in it. Next to it, the last 7 days against your own best week, with a bar per day and the hours spent inside windows.
+The **Usage right now** button at the top opens a full-screen view.
 
-Anthropic does not publish plan limits and nothing on your computer can read them, so the bars compare you with **your own records**, not with a quota. "Work" means input, output and cache writes; re-read cache is left out. For the official numbers use `/usage` in Claude Code (recent versions).
+- **If Claude Code activity is found** on your computer, you get a sky dial for the current 5-hour window (when it opened, a live countdown, how much work you did against your best window), a 72-hour tape of past windows and the last 7 days against your best week.
+- **If not**, it becomes a **5-hour stopwatch**: press start when you begin chatting (or say you started earlier). It lives in your browser only.
+- **Wrong guess?** *Not right?* switches mode by hand and *Detect again* reloads the data.
+
+The site cannot see your plan, so "premium" means "Claude Code data exists here". Anthropic does not publish plan limits and nothing on your computer can read them, so all bars compare you with **your own records**, not with a quota. "Work" is input, output and cache writes; re-read cache is left out. For official numbers use `/usage` in Claude Code.
+
+### Open the window while you sleep (optional)
+
+A 5-hour window starts with your first message. If a tiny message goes out at, say, 06:30, the window opens and closes at 11:30, so it resets earlier in your day. vibecrab can send that message (`claude -p "hi"`, small model) at a time you choose:
+
+```bash
+vibecrab --wake-on 06:30
+vibecrab --wake-off
+```
+
+It only sends if no window is already open and at most once every 4 hours. It does not add quota, it only moves the clock. The Claude CLI must be installed and logged in.
+
+On a Mac that is asleep, the job runs when the Mac wakes. To wake it for real, `--wake-on` prints one `sudo pmset repeat wakeorpoweron ...` line for you to run yourself; vibecrab never uses sudo. Not tested on a real Mac or Windows PC by me.
 
 ## Free plan, or only the Claude app?
 
 The free Claude app shows neither time left nor tokens, and there are no local logs to read. Two things help:
 
-- **A manual 5-hour timer** in the first panel: press start when you begin chatting. It lives in your browser only.
+- **The stopwatch** in the Usage view (above).
 - **Your chats, from the official export.** On claude.ai: Settings, Privacy, Export data. You receive a zip by email, then:
 
 ```bash
-vibecrab --import-chats ~/Downloads/your-export.zip
+npx -y github:Andrea-Gervasoni/vibecrab --import-chats ~/Downloads/your-export.zip
 ```
 
 You get messages per day, your busiest 5-hour windows and **estimated** tokens (about 4 characters per token). Attachments and hidden reasoning are not counted, and none of this is your plan limit. Export again and re-run it to refresh; days already imported are never deleted. The chats stay out of the aura and the level, which only use real Claude Code numbers.

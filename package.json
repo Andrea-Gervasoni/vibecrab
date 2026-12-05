@@ -1,6 +1,6 @@
 {
   "name": "vibecrab",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Your Claude Code usage as a playful local recap: 3D mascot, aura levels, trophies and a share card. Unofficial.",
   "bin": {
     "vibecrab": "bin/vibecrab.mjs"
@@ -33,7 +33,7 @@
   ],
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/merge.test.mjs tests/aura.test.mjs tests/app.test.mjs tests/refresh.test.mjs"
+    "test": "node --test tests/merge.test.mjs tests/aura.test.mjs tests/app.test.mjs tests/refresh.test.mjs tests/wake.test.mjs"
   },
   "homepage": "https://github.com/Andrea-Gervasoni/vibecrab#readme",
   "bugs": {

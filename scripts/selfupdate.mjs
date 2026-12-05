@@ -2,13 +2,13 @@
 // a newer version number in package.json on the main branch. It sends nothing about you:
 // two plain GET requests with no identifiers beyond what any HTTP client sends.
 // Turn it off with `vibecrab --no-auto-update`, or the environment variable VIBECRAB_NO_UPDATE=1.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { platform } from "node:os";
 
 export const readConfig = (home) => { try { return JSON.parse(readFileSync(join(home, "config.json"), "utf8")); } catch { return {}; } };
-export const writeConfig = (home, patch) => { writeFileSync(join(home, "config.json"), JSON.stringify({ ...readConfig(home), ...patch }, null, 2)); };
+export const writeConfig = (home, patch) => { mkdirSync(home, { recursive: true }); writeFileSync(join(home, "config.json"), JSON.stringify({ ...readConfig(home), ...patch }, null, 2)); };
 
 export const newer = (a, b) => { const p = (v) => String(v).split(/[.-]/).slice(0, 3).map((x) => parseInt(x, 10) || 0); const [x, y] = [p(a), p(b)]; for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; } return false; };
 

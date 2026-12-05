@@ -28,6 +28,8 @@ Usage: vibecrab [options]
   --refresh        refresh the numbers now without opening anything (what the background job runs)
   --update-app     replace the installed copy with this version
   --no-auto-update / --auto-update   turn the daily "is there a newer version?" check off or on (default on)
+  --wake-on HH:MM  every day at that time send one tiny "hi" to Claude Code, so your 5-hour window opens while you sleep
+  --wake-off       stop that
   --import-chats <file>   add claude.ai chats from the official data export (zip or conversations.json), as estimates
   --no-open        do not open the browser, just print the page path
   --home <dir>     where to keep history.json, index.html and badge.svg (default ~/.vibecrab)
@@ -105,6 +107,26 @@ if (flag("--import-chats")) {
   process.exit(0);
 }
 
+if (flag("--wake-on") || flag("--wake-off") || flag("--wake")) {
+  const w = await import("../scripts/wake.mjs");
+  if (flag("--wake-off")) { w.uninstallWake({ home }); console.log("Wake-up hi is off."); process.exit(0); }
+  if (flag("--wake-on")) {
+    const at = val("--wake-on", "");
+    if (!w.validTime(at)) { console.error("Give a time like 06:30 (24-hour):  vibecrab --wake-on 06:30"); process.exit(2); }
+    // the schedule must point at a copy that stays put, not at a temporary npx folder
+    try { (await import("../scripts/app.mjs")).install({ home, appOnly: true }); const r = w.installWake({ home, at }); console.log(`Every day at ${at}, Vibecrab will send one tiny "hi" to Claude Code (only if no 5-hour window is open).`); console.log("It does not add quota: it only moves when your window starts. It uses a few tokens of your own plan."); if (r.note.sched) console.log("\nNote: " + r.note.sched); if (r.note.mac) console.log(`\nA Mac that is asleep runs the job when it wakes. To wake it a minute earlier, run this yourself in Terminal (macOS asks for your password; Vibecrab never sees it):\n  ${r.note.mac}`); }
+    catch (e) { console.error("Could not set it up: " + e.message); process.exit(1); }
+    process.exit(0);
+  }
+  // --wake: what the schedule runs
+  const claude = w.findClaude();
+  const isActive = () => { const j = jsonOf(ccusage(["blocks", "--json", "--active"])); try { return (JSON.parse(j).blocks || []).some((b) => b.isActive); } catch { return false; } };
+  const r = w.wakeOnce({ home, isActive, claude, force: flag("--force") });
+  console.log(`wake ${new Date().toISOString()}: ${r.status}${r.note ? ` (${r.note})` : ""}`);
+  if (r.status === "opened") { await new Promise((ok) => setTimeout(ok, 4000)); withLock(() => update({ quiet: true })); }
+  process.exit(r.status === "failed" ? 1 : 0);
+}
+
 if (flag("--refresh")) {
   // Run by the background job. Quiet, lock-protected, and it never opens anything.
   const ran = withLock(() => update({ quiet: true }));
@@ -124,7 +146,7 @@ if (flag("--update-app")) {
 if (flag("--install-app") || flag("--uninstall-app")) {
   const app = await import("../scripts/app.mjs");
   try {
-    if (flag("--uninstall-app")) { const t = app.uninstall({ home }); console.log(`Removed the icon and ${t.appDir}. Your history is still in ${home}.`); process.exit(0); }
+    if (flag("--uninstall-app")) { (await import("../scripts/wake.mjs")).uninstallWake({ home }); const t = app.uninstall({ home }); console.log(`Removed the icon and ${t.appDir}. Your history is still in ${home}.`); process.exit(0); }
     // Build the page first so the very first click has something to show.
     if (!flag("--dry-run") && !flag("--no-build") && !update()) process.exit(1);
     const r = app.install({ home, dry: flag("--dry-run") });

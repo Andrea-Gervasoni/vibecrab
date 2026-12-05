@@ -26,16 +26,17 @@ const fontCss = `
 @font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;
   src:url(data:font/woff2;base64,${font("instrument-sans-latin-wght-normal.woff2")}) format("woff2")}`;
 
-// nome della repo (owner/nome) dal remote git, per la card da condividere
+// repo name (owner/name) for the share card and the commands in the page.
+// package.json is the canonical name; the git remote is only a fallback (a checkout may still carry an old name after a rename).
 let repo = "";
 try {
-  const url = execSync("git remote get-url origin", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
-  const m = url.match(/([^/:]+)\/([^/]+?)(?:\.git)?$/);
+  const m = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).repository.url.match(/github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?$/);
   if (m) repo = `${m[1]}/${m[2]}`;
 } catch {}
-if (!repo) {   // lanciato con npx: non c'è un remote, si legge package.json
+if (!repo) {
   try {
-    const m = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).repository.url.match(/github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?$/);
+    const url = execSync("git remote get-url origin", { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    const m = url.match(/([^/:]+)\/([^/]+?)(?:\.git)?$/);
     if (m) repo = `${m[1]}/${m[2]}`;
   } catch {}
 }
@@ -66,7 +67,10 @@ const chatDays = history.chats?.days ?? {};
 const chatWins = Object.values(history.chats?.windows ?? {}).map((w) => [ms(w.start), ms(w.last), w.messages]);
 const chats = Object.keys(chatDays).length ? { days: chatDays, windows: chatWins, importedAt: history.chats.importedAt ?? null } : null;
 
-const data = JSON.stringify({ updatedAt: history.updatedAt ?? null, builtAt: Date.now(), blocks, chats, repo, nick, huss: process.env.VIBECRAB_NO_AUDIO === "1" ? "" : huss, demo, badge: Object.keys(history.days).length ? badgeSvg(computeAura(history.days)) : "", days: history.days })
+let cfg = {}; try { cfg = JSON.parse(readFileSync(join(dirname(historyPath), "config.json"), "utf8")); } catch {}
+const wake = cfg.wake ? { on: !!cfg.wake.on, at: cfg.wake.at ?? null, last: cfg.lastWake ?? null } : null;
+
+const data = JSON.stringify({ updatedAt: history.updatedAt ?? null, builtAt: Date.now(), blocks, chats, wake, repo, nick, huss: process.env.VIBECRAB_NO_AUDIO === "1" ? "" : huss, demo, badge: Object.keys(history.days).length ? badgeSvg(computeAura(history.days)) : "", days: history.days })
   .replace(/</g, "\\u003c");
 
 const template = readFileSync(join(root, "template.html"), "utf8");

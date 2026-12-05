@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- **Usage right now** button at the top, replacing the inline panel: a sky dial for the 5-hour window, a 72-hour tape, the week against your best, and a stopwatch when no Claude Code data exists. Manual switch and "Detect again" if the guess is wrong.
+- **Wake-up message** (`--wake-on HH:MM`, `--wake-off`): sends a tiny `hi` through the Claude CLI to open the 5-hour window early, only if none is open, at most every 4 hours. macOS, Windows and Linux schedulers; optional `pmset` line printed for Macs that sleep.
+- Page commands use the repository name from `package.json`, not a stale git remote.
+
 ## 0.3.0
 - `--install-app`: one-time desktop icon (macOS app, Windows shortcut, Linux entry) that opens instantly and refreshes in the background. `--uninstall-app`, `--dry-run`, and an "Add to desktop" button in the page.
 - **The numbers now stay fresh.** `--install-app` also installs a background job (launchd / Task Scheduler / systemd user timer) that refreshes every 15 minutes, and an open page reloads itself when idle, keeping its scroll position.

@@ -157,7 +157,8 @@ Categories=Utility;Development;
 `;
     for (const f of [t.desktopFile, t.desktopCopy]) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, entry); chmodSync(f, 0o755); }
   }
-  installScheduler(t);
+  const had = [t.agent, t.timer, t.vbsRefresh].some((f) => f && existsSync(f));
+  if (!appOnly || had) installScheduler(t);
   return { ...t, plan: plan(t, { appOnly }) };
 }
 
