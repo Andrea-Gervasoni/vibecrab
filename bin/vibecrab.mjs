@@ -2,8 +2,8 @@
 // vibecrab: your Claude Code usage as a local recap. One command, macOS, Linux and Windows.
 // Reads usage with ccusage, merges it into ~/.vibecrab/history.json (days are never deleted),
 // builds one HTML file and opens it. Nothing is uploaded.
-import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync, existsSync, readFileSync, statSync, createReadStream } from "node:fs";
+import { spawnSync, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync, existsSync, readFileSync, statSync, createReadStream, unlinkSync } from "node:fs";
 import { createServer } from "node:http";
 import { homedir, tmpdir, platform } from "node:os";
 import { dirname, join } from "node:path";
@@ -22,9 +22,13 @@ Usage: vibecrab [options]
   (no options)     read usage with ccusage, update the history, build the page, open it
   --demo           open the page with made-up sample data (no Claude Code needed)
   --live           serve the page on http://127.0.0.1 and refresh the numbers every 2 minutes
-  --install-app    add a Vibecrab icon to your computer (once): click it any time, it opens at once and refreshes itself
-  --uninstall-app  remove that icon (your history stays)
+  --install-app    one-time setup: a Vibecrab icon, plus a background job that refreshes your numbers every 15 minutes
+  --uninstall-app  remove the icon and the background job (your history stays)
   --dry-run        with --install-app: show what would be created, change nothing
+  --refresh        refresh the numbers now without opening anything (what the background job runs)
+  --update-app     replace the installed copy with this version
+  --no-auto-update / --auto-update   turn the daily "is there a newer version?" check off or on (default on)
+  --import-chats <file>   add claude.ai chats from the official data export (zip or conversations.json), as estimates
   --no-open        do not open the browser, just print the page path
   --home <dir>     where to keep history.json, index.html and badge.svg (default ~/.vibecrab)
   --version, --help
@@ -49,20 +53,72 @@ function openFile(target) {
   else spawnSync("xdg-open", [target], { stdio: "ignore" });
 }
 
-function update() {
-  console.log("Reading Claude Code usage with ccusage...");
+const ccusage = (sub) => {
   // On Windows npx is npx.cmd: it needs a shell, and a single fixed command string avoids argument-quoting surprises.
-  const cc = isWin ? spawnSync("npx -y ccusage@latest daily --breakdown --json", { encoding: "utf8", shell: true, maxBuffer: 256 * 1024 * 1024 })
-    : spawnSync("npx", ["-y", "ccusage@latest", "daily", "--breakdown", "--json"], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
-  if (cc.status === 0 && cc.stdout.trim().startsWith("{")) {
-    const tmp = join(tmpdir(), `ccusage-${process.pid}.json`); writeFileSync(tmp, cc.stdout);
+  const o = { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 };
+  return isWin ? spawnSync(`npx -y ccusage@latest ${sub.join(" ")}`, { ...o, shell: true }) : spawnSync("npx", ["-y", "ccusage@latest", ...sub], o);
+};
+const jsonOf = (r) => { if (r.status !== 0) return null; const t = (r.stdout || "").trim(); const i = t.indexOf("{"); return i >= 0 ? t.slice(i) : null; };
+
+function update({ quiet = false } = {}) {
+  const log = quiet ? () => {} : console.log;
+  log("Reading Claude Code usage with ccusage...");
+  const cc = ccusage(["daily", "--breakdown", "--json"]);
+  const daily = jsonOf(cc);
+  if (daily) {
+    const tmp = join(tmpdir(), `ccusage-${process.pid}.json`); writeFileSync(tmp, daily);
     show(node("merge.mjs", [tmp, history]));
-  } else {
-    console.error(existsSync(history) ? "ccusage failed: rebuilding from the saved history." : "ccusage failed. Is Claude Code installed and used on this machine?\nTry it first with fake numbers:  npx github:Andrea-Gervasoni/vibecrab --demo");
+    // The 5-hour windows. A failure here never blocks the rest.
+    const bj = jsonOf(ccusage(["blocks", "--json"]));
+    if (bj) { const bt = join(tmpdir(), `ccusage-blocks-${process.pid}.json`); writeFileSync(bt, bj); show(node("merge-blocks.mjs", [bt, history])); }
+  } else if (!existsSync(history) || !hasChats()) {
+    console.error(existsSync(history) ? "ccusage failed: rebuilding from the saved history." : "ccusage found no Claude Code usage here. Try it first with fake numbers:  npx github:Andrea-Gervasoni/vibecrab --demo\nUsing the free Claude app only? Add your chats:  vibecrab --import-chats <your claude.ai data export>");
     if (cc.stderr) console.error(cc.stderr.split("\n").slice(0, 4).join("\n"));
   }
-  const b = node("build.mjs", [history, page]); show(b);
+  const b = node("build.mjs", [history, page]); if (!quiet) show(b);
   return b.status === 0;
+}
+function hasChats() { try { return Object.keys(JSON.parse(readFileSync(history, "utf8")).chats?.days || {}).length > 0; } catch { return false; } }
+
+// One refresh at a time: the background job, a click on the icon and --live can overlap.
+function withLock(fn) {
+  const lock = join(home, ".refresh.lock");
+  try { if (existsSync(lock) && Date.now() - statSync(lock).mtimeMs < 10 * 60 * 1000) return false; writeFileSync(lock, String(process.pid)); } catch { return false; }
+  try { return fn(); } finally { try { unlinkSync(lock); } catch {} }
+}
+const repoSlug = (pkg.repository?.url || "").match(/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] || "";
+
+if (flag("--no-auto-update") || flag("--auto-update")) {
+  const { writeConfig } = await import("../scripts/selfupdate.mjs");
+  writeConfig(home, { autoUpdate: flag("--auto-update") });
+  console.log(flag("--auto-update") ? "Automatic updates are on." : "Automatic updates are off. Update by running --install-app again.");
+  process.exit(0);
+}
+
+if (flag("--import-chats")) {
+  const file = val("--import-chats", "");
+  if (!file || !existsSync(file)) { console.error("Give the path of your claude.ai data export (the .zip or conversations.json):\n  vibecrab --import-chats ~/Downloads/data-....zip"); process.exit(2); }
+  const { importChats } = await import("../scripts/chats.mjs");
+  try { const r = importChats(file, history); console.log(`chats: ${r.messages} messages in ${r.conversations} conversations, ${r.days} days, ${r.windows} five-hour windows. These are estimates, not token counts.`); }
+  catch (e) { console.error("Could not read that export: " + e.message); process.exit(1); }
+  if (!node("build.mjs", [history, page]).status) { console.log(`Page: ${page}`); if (!flag("--no-open")) openFile(page); }
+  process.exit(0);
+}
+
+if (flag("--refresh")) {
+  // Run by the background job. Quiet, lock-protected, and it never opens anything.
+  const ran = withLock(() => update({ quiet: true }));
+  if (ran === false) { console.log("another refresh is running, skipping"); process.exit(0); }
+  const { autoUpdate } = await import("../scripts/selfupdate.mjs");
+  const u = await autoUpdate({ home, localVersion: pkg.version, repo: repoSlug, force: flag("--force-update") });
+  console.log(`refreshed ${new Date().toISOString()}${u.updated ? `; updated ${u.from} -> ${u.to}` : u.skipped && u.skipped !== "checked recently" && u.skipped !== "disabled" ? `; update check: ${u.skipped}` : ""}`);
+  process.exit(0);
+}
+
+if (flag("--update-app")) {
+  const app = await import("../scripts/app.mjs");
+  try { app.install({ home, appOnly: true }); console.log(`Vibecrab app updated to ${pkg.version}.`); process.exit(0); }
+  catch (e) { console.error("Could not update the app: " + e.message); process.exit(1); }
 }
 
 if (flag("--install-app") || flag("--uninstall-app")) {
@@ -74,20 +130,19 @@ if (flag("--install-app") || flag("--uninstall-app")) {
     const r = app.install({ home, dry: flag("--dry-run") });
     console.log(flag("--dry-run") ? "Dry run, nothing changed. It would:" : "Done:");
     for (const l of r.plan) console.log("  - " + l);
+    if (r.schedNote) console.log("\nNote: " + r.schedNote);
     if (!flag("--dry-run")) console.log(r.plat === "darwin" ? "\nOpen ~/Applications and drag Vibecrab to your Dock (or right-click > Make Alias to the Desktop)." : r.plat === "win32" ? "\nThe shortcut is on your Desktop and in the Start menu. Right-click it > Pin to taskbar." : "\nThe icon is in your applications menu and on your Desktop (right-click > Allow Launching if your desktop asks).");
   } catch (e) { console.error("Could not install the icon: " + e.message); process.exit(1); }
   process.exit(0);
 }
 
 if (flag("--app")) {
-  // Icon mode: show the last page at once, refresh in the background so the next open is fresh.
-  const lock = join(home, ".refresh.lock"), age = (f) => existsSync(f) ? Date.now() - statSync(f).mtimeMs : Infinity;
-  if (!existsSync(page)) { if (!update()) process.exit(1); }
+  // Icon mode: show the last page at once. If it is stale, a separate background refresh starts and the open page
+  // picks the new numbers up by itself (see the auto-refresh in the page).
+  if (!existsSync(page)) { if (!withLock(() => update({ quiet: true }))) process.exit(1); }
   openFile(page);
-  if (age(lock) > 5 * 60 * 1000 && age(page) > 60 * 1000) {
-    writeFileSync(lock, String(process.pid));
-    update();
-  }
+  const stale = !existsSync(page) || Date.now() - statSync(page).mtimeMs > 2 * 60 * 1000;
+  if (stale) spawn(process.execPath, [process.argv[1], "--refresh", "--home", home], { detached: true, stdio: "ignore", windowsHide: true }).unref();
   process.exit(0);
 }
 

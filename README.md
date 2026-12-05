@@ -34,11 +34,12 @@ That reads your usage with [ccusage](https://github.com/ryoppippi/ccusage), keep
 | Try it with fake numbers | `npx github:Andrea-Gervasoni/vibecrab --demo` |
 | Keep the page open and fresh | `npx github:Andrea-Gervasoni/vibecrab --live` |
 | Use it from inside Claude Code | `/plugin install vibecrab --marketplace Andrea-Gervasoni/vibecrab`, then run its `vibecrab` command |
-| Refresh every night (macOS) | `git clone` this repo and run `./install.sh` |
+| Add an icon that refreshes itself every 15 minutes | `npx github:Andrea-Gervasoni/vibecrab --install-app` |
+| Add your claude.ai chats (free plan) | `vibecrab --import-chats <your export.zip>` |
 
 ## Add it to your desktop (once)
 
-Typing the command every day is not the point. Run this **one time** and you get a real icon:
+Typing the command every day is not the point. Run this **one time**:
 
 ```bash
 npx github:Andrea-Gervasoni/vibecrab --install-app
@@ -48,9 +49,32 @@ npx github:Andrea-Gervasoni/vibecrab --install-app
 - **Windows**: a shortcut on the Desktop and in the Start menu. Right-click, Pin to taskbar.
 - **Linux**: an entry in your applications menu and on the Desktop.
 
-Click it as often as you like. It opens at once with the last numbers and refreshes them in the background, so the next click is up to date. It keeps its own copy in `~/.vibecrab/app`, so it works without `npx` and without a terminal. Remove it with `--uninstall-app` (your history stays). `--install-app --dry-run` shows what it would create without touching anything.
+It also installs a small background job (launchd on macOS, Task Scheduler on Windows, a systemd user timer on Linux) that **refreshes your numbers every 15 minutes, even when the page is closed**. Click the icon and the last page opens at once. If the page is already open, it reloads itself when it is idle and a newer file is there (it keeps your scroll position and skips the intro).
 
-The Linux path is tested; the macOS and Windows launchers are written to the platforms' documented formats but I could not run them on those systems. If one fails, open an issue with the message.
+It keeps its own copy in `~/.vibecrab/app`, so it works without `npx` and without a terminal. `--uninstall-app` removes the icon and the job (your history stays). `--install-app --dry-run` shows what it would create without touching anything.
+
+**Updates.** About once every 12 hours the background job asks GitHub whether `package.json` on `main` has a newer version number. If it does, it fetches that exact commit with `npx` and swaps the app copy in one step. This only happens when the version number is raised, which is how I mark a release. Turn it off with `vibecrab --no-auto-update` (or `VIBECRAB_NO_UPDATE=1`); then update by running the `--install-app` command again. Auto-update runs code from this repository's `main` branch: if you do not want to trust that, turn it off.
+
+The Linux path is tested; the macOS and Windows launchers and schedulers are written to the platforms' documented formats but I could not run them on those systems. If one fails, open an issue with the message.
+
+## Right now: your 5-hour window and your week
+
+The first panel shows the current 5-hour window of Claude Code: when it opened, when it closes, a live countdown, and how much work you have done in it. Next to it, the last 7 days against your own best week, with a bar per day and the hours spent inside windows.
+
+Anthropic does not publish plan limits and nothing on your computer can read them, so the bars compare you with **your own records**, not with a quota. "Work" means input, output and cache writes; re-read cache is left out. For the official numbers use `/usage` in Claude Code (recent versions).
+
+## Free plan, or only the Claude app?
+
+The free Claude app shows neither time left nor tokens, and there are no local logs to read. Two things help:
+
+- **A manual 5-hour timer** in the first panel: press start when you begin chatting. It lives in your browser only.
+- **Your chats, from the official export.** On claude.ai: Settings, Privacy, Export data. You receive a zip by email, then:
+
+```bash
+vibecrab --import-chats ~/Downloads/your-export.zip
+```
+
+You get messages per day, your busiest 5-hour windows and **estimated** tokens (about 4 characters per token). Attachments and hidden reasoning are not counted, and none of this is your plan limit. Export again and re-run it to refresh; days already imported are never deleted. The chats stay out of the aura and the level, which only use real Claude Code numbers.
 
 ## What you get
 
@@ -98,8 +122,8 @@ Every run writes `badge.svg` next to the page (`~/.vibecrab/badge.svg`), and the
 | | |
 | --- | --- |
 | **Reads** | The output of `ccusage`: token counts, costs and model names per day. vibecrab never opens your prompts or code; ccusage itself reads the Claude Code logs on your machine. |
-| **Writes** | `~/.vibecrab/`: `history.json`, `index.html`, `badge.svg`. |
-| **Sends** | Nothing. The page declares a content security policy that blocks requests to other sites; it has no analytics and no telemetry. |
+| **Writes** | `~/.vibecrab/`: `history.json`, `index.html`, `badge.svg`, `config.json`, `app/`, `logs/`; plus the icon and the background job if you ran `--install-app`. |
+| **Sends** | The page sends nothing: its content security policy blocks requests to other sites, and it has no analytics or telemetry. The one network call outside it is the update check of the installed app (see above): a plain `GET` of `package.json` from `raw.githubusercontent.com` about every 12 hours, and, when a newer version exists, `api.github.com` plus `npx` to fetch it. Nothing about you is sent. `--no-auto-update` turns it off. |
 | **`--live`** | Serves only on `127.0.0.1`, never on your network. |
 | **Dependencies** | None. No install scripts. The source is a few hundred lines of Node plus one HTML template. |
 
@@ -111,7 +135,7 @@ Claude Code deletes its logs after 30 days by default. Every run merges the dail
 
 **Is it official?** No. It is an independent project, not affiliated with Anthropic.
 
-**Does it upload anything?** No. You can read `scripts/` and `bin/`. The only programs it starts are `npx ccusage`, `git remote get-url` (to print the repo name on your card) and your system's "open" command to show the page.
+**Does it upload anything?** No. You can read `scripts/` and `bin/`. The programs it starts are `npx ccusage`, `git remote get-url` (to print the repo name on your card), your system's "open" command, the scheduler you opted into, and `npx` when it updates itself.
 
 **Why is my level low?** The aura is computed on the history vibecrab has seen. Logs older than Claude Code's retention window are gone unless an earlier run saved them.
 

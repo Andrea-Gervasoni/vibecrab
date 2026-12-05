@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 - `--install-app`: one-time desktop icon (macOS app, Windows shortcut, Linux entry) that opens instantly and refreshes in the background. `--uninstall-app`, `--dry-run`, and an "Add to desktop" button in the page.
+- **The numbers now stay fresh.** `--install-app` also installs a background job (launchd / Task Scheduler / systemd user timer) that refreshes every 15 minutes, and an open page reloads itself when idle, keeping its scroll position.
+- **Self-update.** The background job checks GitHub about every 12 hours for a newer version number on `main` and swaps the app copy in one step. `--no-auto-update` turns it off. New: `--refresh`, `--update-app`.
+- **Right now panel.** Current 5-hour window with a live countdown, and the last 7 days against your best week, from `ccusage blocks`. Compares you with your own records, not with plan limits.
+- **Free plan.** A manual 5-hour timer, and `--import-chats` to read the official claude.ai export: messages, busy windows and estimated tokens, kept apart from the aura.
+- The icon and the background job now receive the data folder explicitly (`--home`); before, a custom folder was ignored.
+- Fixed: the app copy is replaced atomically, tests can no longer touch the real scheduler.
 
 ## 0.2.0
 - `--demo` (sample data, no Claude Code needed), `--live` (local server, refreshes every 2 minutes), `--help`, `--version`.

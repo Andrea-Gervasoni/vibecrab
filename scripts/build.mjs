@@ -59,7 +59,14 @@ for (const [ext, mime] of [["mp3", "audio/mpeg"], ["m4a", "audio/mp4"], ["wav", 
 }
 
 // JSON sicuro dentro <script>
-const data = JSON.stringify({ updatedAt: history.updatedAt ?? null, repo, nick, huss: process.env.VIBECRAB_NO_AUDIO === "1" ? "" : huss, demo, badge: Object.keys(history.days).length ? badgeSvg(computeAura(history.days)) : "", days: history.days })
+// 5-hour windows and chats, slimmed for the page: arrays of numbers, not objects
+const ms = (x) => Date.parse(x);
+const blocks = Object.values(history.blocks ?? {}).map((b) => [ms(b.start), ms(b.end), ms(b.last), b.total ?? 0, b.cacheRead ?? 0, b.output ?? 0, +(b.cost ?? 0).toFixed(4), b.entries ?? 0, b.tpm ?? 0, b.proj ?? 0]);
+const chatDays = history.chats?.days ?? {};
+const chatWins = Object.values(history.chats?.windows ?? {}).map((w) => [ms(w.start), ms(w.last), w.messages]);
+const chats = Object.keys(chatDays).length ? { days: chatDays, windows: chatWins, importedAt: history.chats.importedAt ?? null } : null;
+
+const data = JSON.stringify({ updatedAt: history.updatedAt ?? null, builtAt: Date.now(), blocks, chats, repo, nick, huss: process.env.VIBECRAB_NO_AUDIO === "1" ? "" : huss, demo, badge: Object.keys(history.days).length ? badgeSvg(computeAura(history.days)) : "", days: history.days })
   .replace(/</g, "\\u003c");
 
 const template = readFileSync(join(root, "template.html"), "utf8");

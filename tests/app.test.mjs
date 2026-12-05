@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { install, uninstall } from "../scripts/app.mjs";
 
-const sandbox = () => { const d = mkdtempSync(join(tmpdir(), "vc-app-")); process.env.VIBECRAB_APPS_DIR = join(d, "apps"); process.env.VIBECRAB_DESKTOP_DIR = join(d, "desk"); return d; };
+const sandbox = () => { const d = mkdtempSync(join(tmpdir(), "vc-app-")); process.env.VIBECRAB_APPS_DIR = join(d, "apps"); process.env.VIBECRAB_DESKTOP_DIR = join(d, "desk"); process.env.VIBECRAB_SYSTEMD_DIR = join(d, "sd"); process.env.VIBECRAB_LAUNCHAGENTS_DIR = join(d, "la"); process.env.VIBECRAB_NO_SCHED_LOAD = "1"; return d; };
 
 test("dry run changes nothing", () => {
   const d = sandbox(), r = install({ home: join(d, "h"), dry: true, plat: "linux", user: d });
