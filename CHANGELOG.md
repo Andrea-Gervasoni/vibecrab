@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+- The Usage button moved to the bottom right, same height as the menu. Every button now reacts to hover (lift, glow, shine on the Usage button).
+- Usage view: clean rounded corners (no scrollbar), clearer seconds on the dial, gaps between bars on the tape.
+
 ## 0.4.0
 - **Usage right now** button at the top, replacing the inline panel: a sky dial for the 5-hour window, a 72-hour tape, the week against your best, and a stopwatch when no Claude Code data exists. Manual switch and "Detect again" if the guess is wrong.
 - **Wake-up message** (`--wake-on HH:MM`, `--wake-off`): sends a tiny `hi` through the Claude CLI to open the 5-hour window early, only if none is open, at most every 4 hours. macOS, Windows and Linux schedulers; optional `pmset` line printed for Macs that sleep.

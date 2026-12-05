@@ -173,20 +173,41 @@ main{position:relative;z-index:1}
 .nowc .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.nowc code{font-size:13px;background:rgba(15,27,36,.07);padding:2px 6px;border-radius:6px;word-break:break-all}
 @media(max-width:760px){.nowg{grid-template-columns:1fr}}
 
+/* hover: one language for every button */
+#usageBtn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease-out)}
+.glass{transition:opacity .6s,translate .9s var(--ease-out),scale .35s var(--spring),box-shadow .3s,background .3s}
+@media(hover:hover){
+  #usageBtn.on:hover{translate:0 -4px;scale:1.05;background:rgba(255,255,255,.9);box-shadow:inset 0 1.5px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.3),0 2px 4px rgba(10,20,30,.12),0 20px 40px -10px rgba(220,106,50,.5)}
+  #usageBtn:hover::after{transform:translateX(120%)}
+  #usageBtn.on:active{scale:.96;translate:0 0}
+  #brand.on:hover{translate:0 -3px;scale:1.04;background:rgba(255,255,255,.9)}
+  .btn:hover{filter:brightness(1.12);box-shadow:0 20px 32px -14px rgba(15,27,36,.75)}
+  .btn.ghost:hover{background:rgba(255,255,255,.92);filter:none}
+  .bootbtn button:hover{color:#fff;background:rgba(255,255,255,.12)}
+  .ulink:hover{color:var(--ink);text-underline-offset:7px}
+  .toast button:hover,#demoBar button:hover{filter:brightness(1.15);transform:translateY(-1px)}
+  .chip:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(15,27,36,.14),0 8px 18px -8px rgba(15,27,36,.4)}
+  .press:hover{background:rgba(15,27,36,.06)}
+  .ladder button:hover{background:rgba(255,255,255,.7)}
+  .usheet #uClose:hover{transform:rotate(90deg) scale(1.08)}
+}
+.btn,.toast button,#demoBar button,.chip,.ulink,.bootbtn button{transition-property:transform,translate,scale,filter,box-shadow,background,color,opacity,text-underline-offset;transition-duration:.25s}
+
 /* usage right now: the button and the sheet */
-#usageBtn{top:max(16px,env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;width:max-content;--from:-18px;height:48px;padding:0 20px 0 16px;border:0;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;font-family:var(--sans)}
+#usageBtn{bottom:max(18px,env(safe-area-inset-bottom,0px));right:max(var(--gutter),env(safe-area-inset-right,0px));width:max-content;--from:26px;height:48px;padding:0 20px 0 16px;overflow:hidden;border:0;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;font-family:var(--sans)}
 #usageBtn b{font-family:var(--serif);font-weight:400;font-size:21px;color:var(--orange-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em;min-width:0}
 #usageBtn b:empty{display:none}
 .ud{position:relative;width:10px;height:10px;border-radius:50%;background:#8aa0b0;flex:none}
 .ud.live{background:var(--orange)}.ud.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--orange);opacity:0;animation:udp 2.2s ease-out infinite}
 @keyframes udp{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
-.is-demo #usageBtn{top:calc(max(16px,env(safe-area-inset-top,0px)) + 36px)}
 #usage{position:fixed;inset:0;z-index:72;display:none;place-items:center;padding:clamp(10px,3vw,40px);background:rgba(15,27,36,.55);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
 #usage.open{display:grid;animation:ufade .35s ease-out}
 @keyframes ufade{from{opacity:0}}
-.usheet{position:relative;width:min(1040px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:38px;padding:clamp(22px,3.4vw,40px);color:var(--ink);
+.usheet{scrollbar-width:none;position:relative;width:min(1040px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;border-radius:38px;padding:clamp(22px,3.4vw,40px);color:var(--ink);
   background:radial-gradient(120% 80% at 15% 0%,rgba(255,255,255,.95),rgba(255,255,255,0) 60%),linear-gradient(165deg,rgba(236,244,248,.92),rgba(225,236,243,.86) 48%,rgba(253,235,220,.9));
   box-shadow:inset 0 1.5px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.55),0 50px 120px -30px rgba(5,15,25,.75);animation:usheet .75s var(--spring)}
+
+.usheet::-webkit-scrollbar{display:none}
 @keyframes usheet{from{transform:translateY(46px) scale(.96);opacity:0}}
 .uhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .uhead h2{font-size:clamp(38px,5.4vw,66px);line-height:.95}
@@ -210,7 +231,7 @@ main{position:relative;z-index:1}
 .dialc{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;gap:2px}
 .dialc small{font-size:12.5px;font-weight:600;color:var(--ink-soft);letter-spacing:.01em;max-width:150px;line-height:1.25}
 .dialc b{font-family:var(--serif);font-weight:400;font-size:clamp(40px,10.5vw,62px);line-height:.92;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:2px}
-.dialc b i{font-style:normal;font-size:.34em;color:var(--orange-text);letter-spacing:0;min-width:1.6em;text-align:left}
+.dialc b i{font-style:normal;font-family:var(--sans);font-weight:600;font-size:.26em;color:var(--orange-text);letter-spacing:.02em;min-width:2.2em;text-align:left;align-self:flex-end;padding-bottom:.35em;font-variant-numeric:tabular-nums}
 .dialc em{font-style:normal;font-size:14px;color:var(--ink-soft);margin-top:4px}
 .ucol{display:grid;gap:22px;min-width:0}
 .uk small{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:4px}
@@ -238,8 +259,7 @@ main{position:relative;z-index:1}
 .wst{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-top:12px}.wst i{width:9px;height:9px;border-radius:50%;background:#8aa0b0}.wst.on i{background:var(--orange)}
 .unote{margin-top:22px;font-size:13.5px;color:var(--ink-muted);line-height:1.5;max-width:74ch}
 @media(max-width:860px){
-  #usageBtn{top:calc(max(16px,env(safe-area-inset-top,0px)) + 58px);left:max(var(--gutter),env(safe-area-inset-left,0px));right:auto;margin:0;height:44px;padding:0 16px 0 14px;font-size:14px}
-  .is-demo #usageBtn{top:calc(max(16px,env(safe-area-inset-top,0px)) + 94px)}
+  #usageBtn{bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 62px);height:48px;padding:0 16px 0 14px;font-size:14px}
   #usage{padding:0;place-items:end center}
   .usheet{border-radius:30px 30px 0 0;max-height:94dvh;padding:22px 18px 30px}
   .ugrid,.u2{grid-template-columns:1fr}
@@ -1492,7 +1512,7 @@ function frame(now) {
   if (moving) {
     // i comandi in alto si ritirano scendendo e tornano appena risali
     const tuck = sy > innerHeight * .5 && (velo > 30 ? true : velo < -30 ? false : glassEls[0].classList.contains("tuck"));
-    if (glassEls[0].classList.contains("tuck") !== tuck) { glassEls[0].classList.toggle("tuck", tuck); glassEls[1].classList.toggle("tuck", tuck); glassEls[3].classList.toggle("tuck", tuck); }
+    if (glassEls[0].classList.contains("tuck") !== tuck) { glassEls[0].classList.toggle("tuck", tuck); glassEls[1].classList.toggle("tuck", tuck); }
     const mid = sy + innerHeight * .5; let cur = "top"; for (const s of secs) if (mid >= s.top) cur = s.id;
     if (cur !== activeNav) { activeNav = cur; document.querySelectorAll("#dock .press").forEach((b) => b.removeAttribute("aria-current")); document.querySelector(`#dock [data-go="${cur}"]`)?.setAttribute("aria-current", "true"); moveInd($("#dock")); }
   }
@@ -1638,7 +1658,7 @@ function tapeHTML() {
   const rec = Math.max(1, ...BL.map(work)), wins = BL.filter((b) => b.e > t0);
   let grid = ""; for (let d = new Date(t0); ; ) { d.setHours(24, 0, 0, 0); if (+d > t1) break; grid += `<line x1="${x(+d).toFixed(1)}" x2="${x(+d).toFixed(1)}" y1="6" y2="86" stroke="rgba(15,27,36,.14)" stroke-dasharray="2 5"/>${x(+d) < W - 40 ? `<text x="${(x(+d) + 6).toFixed(1)}" y="100">${d.toLocaleDateString("en-US", { weekday: "short" })}</text>` : ""}`; }
   const bars = wins.map((b) => { const r = clamp01(work(b) / rec), h = 14 + 64 * r, on = b.s <= now && now < b.e;
-    return `<rect x="${x(Math.max(b.s, t0)).toFixed(1)}" y="${(86 - h).toFixed(1)}" width="${(x(b.e) - x(Math.max(b.s, t0))).toFixed(1)}" height="${h.toFixed(1)}" rx="9" fill="${on ? "url(#tpA)" : "url(#tpB)"}" opacity="${(.4 + .6 * r).toFixed(2)}"${on ? ' stroke="#DC6A32" stroke-width="1.5"' : ""}><title>${longDate(iso(new Date(b.s)))}, ${clock(b.s)}: ${compact(work(b))} work tokens</title></rect>`; }).join("");
+    return `<rect x="${(x(Math.max(b.s, t0)) + 1.5).toFixed(1)}" y="${(86 - h).toFixed(1)}" width="${(x(b.e) - x(Math.max(b.s, t0)) - 3).toFixed(1)}" height="${h.toFixed(1)}" rx="9" fill="${on ? "url(#tpA)" : "url(#tpB)"}" opacity="${(.4 + .6 * r).toFixed(2)}"${on ? ' stroke="#DC6A32" stroke-width="1.5"' : ""}><title>${longDate(iso(new Date(b.s)))}, ${clock(b.s)}: ${compact(work(b))} work tokens</title></rect>`; }).join("");
   return `<svg class="utape" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Your last three days, one bar per 5-hour window"><defs><linearGradient id="tpA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9B62"/><stop offset="1" stop-color="#DC6A32"/></linearGradient><linearGradient id="tpB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FA9C4"/><stop offset="1" stop-color="#2F6286"/></linearGradient></defs>${grid}<line x1="0" x2="${W}" y1="86" y2="86" stroke="rgba(15,27,36,.2)"/>${bars}<line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="2" y2="86" stroke="#9A3D14" stroke-width="1.6"/><circle cx="${x(now).toFixed(1)}" cy="4" r="4.5" fill="#9A3D14"/><text x="${(x(now) + 8).toFixed(1)}" y="12" style="fill:#9A3D14;font-weight:600">now</text></svg>`;
 }
 
