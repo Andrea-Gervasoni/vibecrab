@@ -14,7 +14,7 @@ test("dry run changes nothing", () => {
 test("macOS bundle layout", () => {
   const d = sandbox(), h = join(d, "h"); const r = install({ home: h, plat: "darwin", user: d });
   assert.ok(existsSync(join(r.bundle, "Contents", "Info.plist")) && existsSync(join(r.bundle, "Contents", "Resources", "vibecrab.icns")));
-  assert.ok(statSync(join(r.bundle, "Contents", "MacOS", "vibecrab")).mode & 0o100);
+  if (process.platform !== "win32") assert.ok(statSync(join(r.bundle, "Contents", "MacOS", "vibecrab")).mode & 0o100);   // Windows has no exec bit
   assert.match(readFileSync(join(r.bundle, "Contents", "MacOS", "vibecrab"), "utf8"), /--app/);
   assert.ok(existsSync(join(h, "app", "bin", "vibecrab.mjs")) && existsSync(join(h, "app", "template.html")));
 });
