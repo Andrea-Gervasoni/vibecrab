@@ -197,6 +197,7 @@ main{position:relative;z-index:1}
 #usageBtn{bottom:max(18px,env(safe-area-inset-bottom,0px));right:max(var(--gutter),env(safe-area-inset-right,0px));width:max-content;--from:26px;height:48px;padding:0 20px 0 16px;overflow:hidden;border:0;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;font-family:var(--sans)}
 #usageBtn b{font-family:var(--serif);font-weight:400;font-size:21px;color:var(--orange-text);font-variant-numeric:tabular-nums;letter-spacing:-.01em;min-width:0}
 #usageBtn b:empty{display:none}
+#usageBtn .ubi{display:none}
 .ud{position:relative;width:10px;height:10px;border-radius:50%;background:#8aa0b0;flex:none}
 .ud.live{background:var(--orange)}.ud.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--orange);opacity:0;animation:udp 2.2s ease-out infinite}
 @keyframes udp{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
@@ -259,7 +260,10 @@ main{position:relative;z-index:1}
 .wst{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-top:12px}.wst i{width:9px;height:9px;border-radius:50%;background:#8aa0b0}.wst.on i{background:var(--orange)}
 .unote{margin-top:22px;font-size:13.5px;color:var(--ink-muted);line-height:1.5;max-width:74ch}
 @media(max-width:860px){
-  #usageBtn{bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 62px);height:48px;padding:0 16px 0 14px;font-size:14px}
+  #usageBtn{bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 66px);width:56px;height:56px;padding:0;justify-content:center;gap:0}
+  #usageBtn>span,#usageBtn b,#usageBtn .ud{display:none}
+  #usageBtn .ubi{display:block;width:28px;height:28px}
+  #usageBtn::before{z-index:0}
   #usage{padding:0;place-items:end center}
   .usheet{border-radius:30px 30px 0 0;max-height:94dvh;padding:22px 18px 30px}
   .ugrid,.u2{grid-template-columns:1fr}
@@ -487,7 +491,7 @@ tbody tr,tfoot tr{opacity:0;translate:-18px 0;transition:opacity .5s,translate .
   <button class="press" data-range="6m" aria-pressed="true"><span>6M</span></button>
   <button class="press" data-range="all" aria-pressed="false"><span>All</span></button>
 </div></div>
-<button class="glass" id="usageBtn" aria-haspopup="dialog" aria-controls="usage"><i class="ud" aria-hidden="true"></i><span>Usage right now</span><b id="ubVal"></b></button>
+<button class="glass" id="usageBtn" aria-haspopup="dialog" aria-controls="usage"><svg class="ubi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" opacity=".28"/><path d="M12 3a9 9 0 0 1 8.6 6.3" fill="none" stroke="#DC6A32" stroke-width="2.6" stroke-linecap="round"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="ud" aria-hidden="true"></i><span>Usage right now</span><b id="ubVal"></b></button>
 <nav class="glass" id="dock" aria-label="Sections"><div class="seg-in"><i class="ind"></i>
   <button class="press" data-go="top"><span>Home</span></button>
   <button class="press" data-go="flex"><span>Flex</span></button>

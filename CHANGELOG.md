@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Mobile: the Usage button is now a round icon button above the menu, no longer crowding the hero.
+
 ## 0.4.1
 - The Usage button moved to the bottom right, same height as the menu. Every button now reacts to hover (lift, glow, shine on the Usage button).
 - Usage view: clean rounded corners (no scrollbar), clearer seconds on the dial, gaps between bars on the tape.
