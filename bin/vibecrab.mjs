@@ -13,6 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const args = process.argv.slice(2), flag = (f) => args.includes(f), val = (f, d) => { const i = args.indexOf(f); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
 const isWin = platform() === "win32";
+const repoSlug = (pkg.repository?.url || "").match(/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] || "";
 
 if (flag("--version") || flag("-v")) { console.log(pkg.version); process.exit(0); }
 if (flag("--help") || flag("-h")) {
@@ -25,6 +26,7 @@ Usage: vibecrab [options]
   --install-app    one-time setup: a Vibecrab icon, plus a background job that refreshes your numbers every 15 minutes
   --uninstall-app  remove the icon and the background job (your history stays)
   --dry-run        with --install-app: show what would be created, change nothing
+  --status         show installed version, last refresh and what the updater did
   --refresh        refresh the numbers now without opening anything (what the background job runs)
   --update-app     replace the installed copy with this version
   --no-auto-update / --auto-update   turn the daily "is there a newer version?" check off or on (default on)
@@ -45,6 +47,27 @@ if (major < 18) { console.error(`vibecrab needs Node 18 or newer (you have ${pro
 const home = val("--home", process.env.VIBECRAB_HOME || join(homedir(), ".vibecrab"));
 const history = join(home, "history.json"), page = join(home, "index.html");
 mkdirSync(home, { recursive: true });
+
+if (flag("--status")) {
+  // What is installed, when it last refreshed, and what the updater did. Nothing is changed.
+  const { readConfig, newer } = await import("../scripts/selfupdate.mjs");
+  const cfg = readConfig(home), ago = (t) => { if (!t) return "never"; const m = Math.round((Date.now() - t) / 60000); return m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const appCopy = join(home, "app", "package.json"); let appV = null; try { appV = JSON.parse(readFileSync(appCopy, "utf8")).version; } catch {}
+  let remote = null; try { remote = JSON.parse(await (await fetch(`https://raw.githubusercontent.com/${repoSlug}/main/package.json`, { signal: AbortSignal.timeout(8000) })).text()).version; } catch {}
+  const ver = appV || pkg.version;
+  console.log(`vibecrab status
+  data folder      ${home}
+  installed app    ${appV ? `${appV} (${join(home, "app")})` : "none: run --install-app once"}
+  this command     ${pkg.version}
+  newest on GitHub ${remote ?? "could not reach GitHub"}
+  page built       ${existsSync(page) ? ago(statSync(page).mtimeMs) : "never"}
+  auto-update      ${cfg.autoUpdate === false ? "OFF" : "on"}; last check ${ago(cfg.lastCheck)}; last update ${cfg.lastUpdate ? ago(Date.parse(cfg.lastUpdate)) : "never"}
+  last error       ${cfg.lastUpdateError || "none"}`);
+  if (!appV) console.log("\n=> No installed copy here, so nothing can update itself. Run:  npx -y github:" + repoSlug + " --install-app");
+  else if (remote && newer(remote, ver)) console.log(`\n=> ${remote} is available and you have ${ver}. Update now with:  node "${join(home, "app", "bin", "vibecrab.mjs")}" --refresh --force-update --home "${home}"\n   (or, if that fails, run the --install-app command again).`);
+  else if (remote) console.log("\n=> You are on the newest version.");
+  process.exit(0);
+}
 const node = (script, a, env = {}) => spawnSync(process.execPath, [join(root, "scripts", script), ...a], { encoding: "utf8", env: { ...process.env, ...env } });
 const show = (r) => { process.stdout.write(r.stdout || ""); process.stderr.write(r.stderr || ""); };
 
@@ -88,7 +111,6 @@ function withLock(fn) {
   try { if (existsSync(lock) && Date.now() - statSync(lock).mtimeMs < 10 * 60 * 1000) return false; writeFileSync(lock, String(process.pid)); } catch { return false; }
   try { return fn(); } finally { try { unlinkSync(lock); } catch {} }
 }
-const repoSlug = (pkg.repository?.url || "").match(/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] || "";
 
 if (flag("--no-auto-update") || flag("--auto-update")) {
   const { writeConfig } = await import("../scripts/selfupdate.mjs");

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3
+- `--status`: shows the installed version, the newest on GitHub, when the page was built and what the updater did (including its last error).
+
 ## 0.4.2
 - Mobile: the Usage button is now a round icon button above the menu, no longer crowding the hero.
 
